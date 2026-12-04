@@ -1,13 +1,14 @@
-import { Eye, FileText, FolderOpen, Trash2 } from 'lucide-react'
+import { Eye, FileText, FolderOpen, Pencil, Trash2 } from 'lucide-react'
 import type { Fallo } from '@/lib/fallos'
 
 type Props = {
   fallos: Fallo[]
   onView: (fallo: Fallo) => void
+  onEdit: (fallo: Fallo) => void
   onDelete: (fallo: Fallo) => void
 }
 
-export function FallosTable({ fallos, onView, onDelete }: Props) {
+export function FallosTable({ fallos, onView, onEdit, onDelete }: Props) {
   return (
     <div className="flex-1 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="overflow-x-auto">
@@ -45,6 +46,15 @@ export function FallosTable({ fallos, onView, onDelete }: Props) {
                       title="Visualizar"
                     >
                       <Eye className="size-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEdit(f)}
+                      className="rounded p-1.5 text-muted-foreground transition hover:bg-primary-soft hover:text-primary"
+                      aria-label={`Editar ${f.title}`}
+                      title="Editar"
+                    >
+                      <Pencil className="size-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"

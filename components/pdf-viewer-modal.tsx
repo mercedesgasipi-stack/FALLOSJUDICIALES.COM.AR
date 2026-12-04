@@ -2,9 +2,12 @@
 
 import { Download, ExternalLink, FileWarning, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { type Fallo, getFile, isPdf } from '@/lib/fallos'
+import { type Fallo, fetchFalloFile, isPdf } from '@/lib/fallos'
 
-type ViewerState = { status: 'loading' } | { status: 'missing' } | { status: 'ready'; url: string }
+type ViewerState =
+  | { status: 'loading' }
+  | { status: 'missing'; message: string }
+  | { status: 'ready'; url: string }
 
 export function PdfViewerModal({ fallo, onClose }: { fallo: Fallo; onClose: () => void }) {
   const [state, setState] = useState<ViewerState>({ status: 'loading' })
@@ -12,14 +15,19 @@ export function PdfViewerModal({ fallo, onClose }: { fallo: Fallo; onClose: () =
   useEffect(() => {
     let url: string | null = null
     let cancelled = false
-    getFile(fallo.id)
+    fetchFalloFile(fallo.id)
       .then((blob) => {
         if (cancelled) return
-        if (!blob) return setState({ status: 'missing' })
         url = URL.createObjectURL(blob)
         setState({ status: 'ready', url })
       })
-      .catch(() => !cancelled && setState({ status: 'missing' }))
+      .catch((error: unknown) =>
+        !cancelled &&
+        setState({
+          status: 'missing',
+          message: error instanceof Error ? error.message : 'No se pudo abrir el archivo.',
+        }),
+      )
     return () => {
       cancelled = true
       if (url) URL.revokeObjectURL(url)
@@ -93,7 +101,7 @@ export function PdfViewerModal({ fallo, onClose }: { fallo: Fallo; onClose: () =
           {state.status === 'missing' && (
             <Message
               title="Archivo no disponible"
-              text="Este fallo no tiene un documento guardado en este navegador. Volvé a cargarlo para poder visualizarlo."
+              text={state.message}
             />
           )}
 

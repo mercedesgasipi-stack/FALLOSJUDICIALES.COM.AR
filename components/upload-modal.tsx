@@ -1,7 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ALL_FOLDER_PATHS, type FolderPath, folderLabel } from '@/lib/fallos'
 
 export type UploadData = {
@@ -15,6 +15,8 @@ export type UploadData = {
 
 type Props = {
   defaultFolder: FolderPath
+  error?: string
+  pending?: boolean
   onClose: () => void
   onSubmit: (data: UploadData) => void
 }
@@ -23,7 +25,9 @@ const inputClass =
   'w-full rounded-lg border border-input px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring'
 const labelClass = 'mb-1 block text-xs font-bold uppercase text-secondary-foreground'
 
-export function UploadModal({ defaultFolder, onClose, onSubmit }: Props) {
+export function UploadModal({ defaultFolder, error, pending = false, onClose, onSubmit }: Props) {
+  const [fileError, setFileError] = useState('')
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -34,7 +38,15 @@ export function UploadModal({ defaultFolder, onClose, onSubmit }: Props) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     const file = data.get('file')
-    if (!(file instanceof File) || file.size === 0) return
+    if (!(file instanceof File) || file.size === 0) {
+      setFileError('Seleccioná un archivo.')
+      return
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setFileError('El archivo supera el límite de 4 MB para esta carga.')
+      return
+    }
+    setFileError('')
     onSubmit({
       folder: data.get('folder') as FolderPath,
       title: String(data.get('title')).trim(),
@@ -64,6 +76,7 @@ export function UploadModal({ defaultFolder, onClose, onSubmit }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {error && <p role="alert" className="rounded bg-destructive-soft p-2 text-center text-xs font-semibold text-destructive">{error}</p>}
           <div>
             <label htmlFor="formFolder" className={labelClass}>Carpeta de Destino</label>
             <select id="formFolder" name="folder" defaultValue={defaultFolder} className={`${inputClass} bg-card`}>
@@ -104,14 +117,16 @@ export function UploadModal({ defaultFolder, onClose, onSubmit }: Props) {
               accept=".pdf,.doc,.docx,application/pdf"
               className="w-full text-sm text-muted-foreground file:mr-4 file:rounded-lg file:border-0 file:bg-primary-soft file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary-soft/70"
             />
+            <p className="mt-1 text-xs text-muted-foreground">Tamaño máximo: 4 MB.</p>
+            {fileError && <p role="alert" className="mt-1 text-xs font-semibold text-destructive">{fileError}</p>}
           </div>
 
           <div className="flex justify-end gap-3 border-t border-border pt-3">
             <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-secondary-foreground hover:bg-accent">
               Cancelar
             </button>
-            <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90">
-              Guardar Fallo
+            <button type="submit" disabled={pending} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90 disabled:opacity-60">
+              {pending ? 'Guardando...' : 'Guardar Fallo'}
             </button>
           </div>
         </form>
